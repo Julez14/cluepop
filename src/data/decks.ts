@@ -1,0 +1,92 @@
+import { keyOf, levels, shuffled, uniqueNames, type Settings } from '../game'
+
+export const suggestions = ['Soccer', 'Actors', 'Pop stars', 'NBA']
+const surprises = [...suggestions, 'Tennis champions', 'Canadian rappers', 'Formula 1 drivers', 'Famous scientists', 'YouTubers', 'Olympic athletes', 'Rock legends', 'Stand-up comedians', 'Celebrity chefs', 'Famous inventors', 'K-pop idols', 'World leaders', 'Film directors']
+export function surprise(topic: string) {
+  return shuffled(surprises.filter(name => keyOf(name) !== keyOf(topic)))[0]
+}
+
+// Handpicked reserve decks for network errors or a temporary generation limit.
+const reserve = [
+  {
+    topics: ['soccer', 'football', 'soccer players', 'footballers', 'football players', 'futbol'],
+    names: [
+      'Lionel Messi|Cristiano Ronaldo|Neymar|Kylian Mbappé|Pelé|Diego Maradona|David Beckham|Erling Haaland|Ronaldinho|Marta|Zinedine Zidane|Alex Morgan|Mohamed Salah|Harry Kane|Luis Suárez|Ronaldo Nazário|Megan Rapinoe|Wayne Rooney|Zlatan Ibrahimović|Vinícius Júnior|Gareth Bale|Thierry Henry|Luka Modrić|Sergio Ramos',
+      'Robert Lewandowski|Jude Bellingham|Kevin De Bruyne|Son Heung-min|Virgil van Dijk|Sam Kerr|Aitana Bonmatí|Andrés Iniesta|Xavi|Bukayo Saka|Alexia Putellas|Manuel Neuer|Andrea Pirlo|Didier Drogba|Kaká|Iker Casillas|Antoine Griezmann|Eden Hazard|Raheem Sterling|Alphonso Davies|Sadio Mané|Sergio Agüero|Phil Foden|Rodri',
+      'Clarence Seedorf|Hidetoshi Nakata|Pavel Nedvěd|Henrik Larsson|Lilian Thuram|Gheorghe Hagi|Rui Costa|Wendie Renard|Michael Laudrup|Jay-Jay Okocha|Carli Lloyd|Deco|Lotta Schelin|Juan Román Riquelme|Davor Šuker|Sócrates|Jari Litmanen|Miroslav Klose|Santi Cazorla|Gianfranco Zola|Sami Hyypiä|Didier Deschamps|Arturo Vidal|Edgar Davids',
+    ],
+  },
+  {
+    topics: ['actors', 'movies', 'movie stars', 'hollywood', 'actresses'],
+    names: [
+      'Tom Hanks|Margot Robbie|Will Smith|Tom Cruise|Zendaya|Leonardo DiCaprio|Dwayne Johnson|Ryan Reynolds|Brad Pitt|Jackie Chan|Emma Watson|Meryl Streep|Denzel Washington|Julia Roberts|Keanu Reeves|Jennifer Lawrence|Robert Downey Jr.|Scarlett Johansson',
+      'Florence Pugh|Oscar Isaac|Michelle Yeoh|Cillian Murphy|Dev Patel|Saoirse Ronan|Pedro Pascal|Viola Davis|Ayo Edebiri|Mark Ruffalo|Lupita Nyong’o|Paul Mescal|Javier Bardem|Steve Carell|Halle Berry|Daniel Kaluuya',
+      'Willem Dafoe|Olivia Colman|Mads Mikkelsen|Riz Ahmed|John Turturro|Hong Chau|Jesse Plemons|Lesley Manville|Rooney Mara|Brian Tyree Henry|Toni Collette|Benicio del Toro|Patricia Clarkson|Ethan Hawke|Isabelle Huppert|Mahershala Ali',
+    ],
+  },
+  {
+    topics: ['pop stars', 'pop singers', 'singers', 'music', 'musicians', 'pop'],
+    names: [
+      'Taylor Swift|Beyoncé|Rihanna|Justin Bieber|Ariana Grande|Lady Gaga|Adele|Michael Jackson|Billie Eilish|Katy Perry|Bruno Mars|Selena Gomez|Shakira|The Weeknd|Britney Spears|Ed Sheeran|Madonna|Harry Styles',
+      'Dua Lipa|Chappell Roan|Carly Rae Jepsen|Lorde|Olivia Rodrigo|Charli XCX|Sabrina Carpenter|Halsey|Troye Sivan|SZA|Shawn Mendes|Kesha|Tate McRae|Lana Del Rey|Kelly Clarkson|Niall Horan',
+      'Rina Sawayama|Tove Lo|Carly Simon|Kim Petras|Katie Gavin|Sky Ferreira|Robyn|Caroline Polachek|Griff|FKA twigs|Allie X|MARINA|Ava Max|Alessia Cara|Jessie Ware|Remi Wolf',
+    ],
+  },
+  {
+    topics: ['basketball', 'nba', 'nba players', 'basketball players'],
+    names: [
+      'LeBron James|Michael Jordan|Kobe Bryant|Stephen Curry|Shaquille O’Neal|Kevin Durant|Magic Johnson|Larry Bird|Luka Dončić|Kyrie Irving|James Harden|Giannis Antetokounmpo|Nikola Jokić|Dwyane Wade|Kareem Abdul-Jabbar|Victor Wembanyama',
+      'Tim Duncan|Dirk Nowitzki|Kawhi Leonard|Ja Morant|Damian Lillard|Anthony Davis|Devin Booker|Chris Paul|Jayson Tatum|Jimmy Butler|Vince Carter|Steve Nash|Charles Barkley|Shai Gilgeous-Alexander|Klay Thompson|Joel Embiid',
+      'Manu Ginóbili|Peja Stojaković|Jrue Holiday|Shawn Marion|Jamal Crawford|Chauncey Billups|Penny Hardaway|Rip Hamilton|Marc Gasol|Mike Conley|Al Horford|Kyle Korver|Derrick White|Andre Iguodala|Tony Allen|Tyrese Maxey',
+    ],
+  },
+]
+
+export function fallback({topic, level}: Settings) {
+  const match = reserve.find(deck => deck.topics.some(alias => keyOf(alias) === keyOf(topic)))
+  return match ? match.names[levels.indexOf(level)].split('|') : []
+}
+
+const historyKey = 'cluepop-seen-v1'
+type Seen = {topic: string; name: string}
+function loadHistory(): Seen[] {
+  try { return JSON.parse(sessionStorage.getItem(historyKey) || '[]') } catch { return [] }
+}
+const history = loadHistory()
+export function remember(topic: string, name: string) {
+  history.push({topic: keyOf(topic), name})
+  if (history.length > 600) history.shift()
+  try { sessionStorage.setItem(historyKey, JSON.stringify(history)) } catch { /* private browsing */ }
+}
+
+export async function getDeck(settings: Settings, signal: AbortSignal, pending: string[] = []) {
+  const {topic, level} = settings
+  const seen = history.map(entry => entry.name)
+  const recent = history.filter(entry => entry.topic === keyOf(topic)).map(entry => entry.name)
+  const exclude = [...recent, ...pending].slice(-45)
+  let message = 'Couldn’t reach the name generator. Check your connection and try again.'
+  let names: string[] = []
+  try {
+    const response = await fetch('/api/deck', {
+      method: 'POST', signal, headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ topic, level, exclude }),
+    })
+    const data = await response.json() as {names?: string[]; error?: string}
+    if (response.ok && Array.isArray(data.names)) {
+      names = uniqueNames(data.names, [...seen, ...pending])
+      message = 'No new names left. Try a broader topic or another category.'
+    } else if (data.error === 'empty') {
+      message = 'No new names found. Try a broader category, like “Olympic athletes”.'
+    } else if (data.error === 'slow_down') {
+      message = 'Lots of rounds! Wait a minute before generating another one.'
+    } else if (data.error === 'daily_limit') {
+      message = 'Today’s AI limit is reached. Try one of the four quick picks.'
+    }
+  } catch {
+    if (signal.aborted) throw new Error('Cancelled')
+  }
+  if (names.length) return {names: shuffled(names), backup: false}
+  const backup = uniqueNames(fallback(settings), [...seen, ...pending])
+  if (backup.length) return {names: shuffled(backup), backup: true}
+  throw new Error(message)
+}

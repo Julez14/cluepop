@@ -1,6 +1,6 @@
 export const levels = ['Easy', 'Medium', 'Hard'] as const
 export type Level = typeof levels[number]
-export type Settings = { topic: string; level: Level; seconds: number }
+export type Settings = { mode: 'timed' | 'single'; topic: string; level: Level; seconds: number }
 export type Mark = 'correct' | 'pass'
 export type Result = { name: string; mark: Mark | 'timeout' }
 
