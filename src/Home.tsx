@@ -23,15 +23,15 @@ export function HowTo({ close }: { close: () => void }) {
         <li>
           <Sparkles />
           <span>
-            <b>Pick any topic.</b> Type a category and choose a difficulty and timer. AI picks real
-            people to guess.
+            <b>Pick any topic.</b> Type a category and choose a difficulty and timer. Try cities, foods
+            or people in Timed. Who am I? always picks a real person.
           </span>
         </li>
         <li>
           <UsersRound />
           <span>
             <b>Hold the phone to your forehead.</b> Face the screen toward your friends. They give clues
-            without saying the name.
+            without saying the answer.
           </span>
         </li>
         <li>
@@ -109,7 +109,7 @@ export function Home({ initial, start }: { initial: Settings; start: (settings: 
             id="topic"
             autoComplete="off"
             ref={input}
-            placeholder="Type any topic..."
+            placeholder={mode === 'timed' ? 'Try cities, food, sports…' : 'Type a topic for people…'}
             maxLength={100}
             value={topic}
             onChange={(e) => choose(e.target.value)}
@@ -134,7 +134,7 @@ export function Home({ initial, start }: { initial: Settings; start: (settings: 
             type="button"
             aria-label="Random category"
             title="Random category"
-            onClick={() => choose(surprise(topic))}
+            onClick={() => choose(surprise(topic, mode))}
           >
             <Dices size={25} strokeWidth={2.3} />
           </button>

@@ -114,3 +114,21 @@ test('empty topic validation, retry, and reserve deck', async ({ page }) => {
   await tap(page, 'Start game')
   await expect(page.getByText(/built-in/)).toBeVisible()
 })
+
+test('a timed category cannot leak cards into Who am I?', async ({ page }) => {
+  const modes: string[] = []
+  await page.route('**/api/deck', (route) => {
+    const { mode } = route.request().postDataJSON()
+    modes.push(mode)
+    return route.fulfill({
+      json: { names: mode === 'timed' ? ['Tokyo', 'London', 'Paris'] : ['Jane Jacobs'] },
+    })
+  })
+  await page.locator('#topic').fill('cities')
+  await tap(page, 'Start game')
+  await tap(page, 'Back to setup')
+  await tap(page, 'Who am I?')
+  await start(page)
+  await expect(page.locator('.name')).toHaveText('Jane Jacobs')
+  expect(modes).toEqual(['timed', 'single'])
+})

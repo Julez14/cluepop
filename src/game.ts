@@ -22,8 +22,7 @@ export function uniqueNames(values: unknown[], exclude: string[] = []) {
       !key ||
       keys.has(key) ||
       name.length > 55 ||
-      !/\p{L}/u.test(name) ||
-      !/^[\p{L}\p{M}\p{N} .'’&$·!-]+$/u.test(name)
+      !/^[\p{L}\p{M}\p{N} .'’&$·!,?:()#+%/–—-]+$/u.test(name)
     )
       continue
     keys.add(key)

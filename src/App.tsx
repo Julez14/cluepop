@@ -25,7 +25,7 @@ import { play, unlock } from './sound'
 type Phase = 'home' | 'loading' | 'ready' | 'round' | 'results' | 'error'
 type Deck = { names: string[]; backup: boolean }
 const pools = new Map<string, Deck>()
-const deckId = (s: Settings) => s.topic.toLowerCase() + ':' + s.level
+const deckId = (s: Settings) => s.mode + ':' + s.topic.toLowerCase() + ':' + s.level
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>('home')
@@ -152,7 +152,7 @@ export default function App() {
                   <i />
                   <i />
                 </div>
-                <h1>Picking names…</h1>
+                <h1>Picking cards…</h1>
                 <p>
                   {settings.topic} · {settings.level}
                 </p>

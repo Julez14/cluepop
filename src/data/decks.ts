@@ -17,8 +17,22 @@ const surprises = [
   'World leaders',
   'Film directors',
 ]
-export function surprise(topic: string) {
-  return shuffled(surprises.filter((name) => keyOf(name) !== keyOf(topic)))[0]
+export function surprise(topic: string, mode: Settings['mode']) {
+  const options =
+    mode === 'timed'
+      ? [
+          ...surprises,
+          'Cities',
+          'Street food',
+          'Animals',
+          'Landmarks',
+          'Jobs',
+          'Board games',
+          'Things in a kitchen',
+          'Countries',
+        ]
+      : surprises
+  return shuffled(options.filter((name) => keyOf(name) !== keyOf(topic)))[0]
 }
 
 // Handpicked reserve decks for network errors or a temporary generation limit.
@@ -57,7 +71,15 @@ const reserve = [
   },
 ]
 
-export function fallback({ topic, level }: Settings) {
+export function fallback({ topic, level, mode }: Settings) {
+  if (mode === 'timed' && ['cities', 'worldcities', 'city', 'citiesoftheworld'].includes(keyOf(topic))) {
+    return [
+      'Paris|New York City|Tokyo|London|Rome|Toronto|Sydney|Dubai|Los Angeles|Miami|Beijing|Barcelona|Las Vegas|Amsterdam|Cairo|Berlin',
+      'Lima|Lisbon|Nairobi|Brussels|Manila|Seoul|Vienna|Osaka|Melbourne|Jakarta|Prague|Montreal|Mumbai|Florence|Hanoi|Istanbul',
+      'Bergen|Ljubljana|Tirana|Valparaíso|Accra|Yerevan|Tbilisi|Quito|Busan|Sapporo|Tunis|Dakar|Ghent|Lyon|Antwerp|Utrecht',
+    ][levels.indexOf(level)].split('|')
+  }
+  if (mode === 'timed' && ['movies', 'music', 'pop', 'hollywood'].includes(keyOf(topic))) return []
   const match = reserve.find((deck) => deck.topics.some((alias) => keyOf(alias) === keyOf(topic)))
   return match ? match.names[levels.indexOf(level)].split('|') : []
 }
@@ -83,25 +105,28 @@ export function remember(topic: string, name: string) {
 }
 
 export async function getDeck(settings: Settings, signal: AbortSignal, pending: string[] = []) {
-  const { topic, level } = settings
+  const { topic, level, mode } = settings
   const seen = history.map((entry) => entry.name)
   const recent = history.filter((entry) => entry.topic === keyOf(topic)).map((entry) => entry.name)
   const exclude = [...recent, ...pending].slice(-45)
-  let message = 'Couldn’t reach the name generator. Check your connection and try again.'
+  let message = 'Couldn’t reach the card generator. Check your connection and try again.'
   let names: string[] = []
   try {
     const response = await fetch('/api/deck', {
       method: 'POST',
       signal,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ topic, level, exclude }),
+      body: JSON.stringify({ topic, level, mode, exclude }),
     })
     const data = (await response.json()) as { names?: string[]; error?: string }
     if (response.ok && Array.isArray(data.names)) {
       names = uniqueNames(data.names, [...seen, ...pending])
-      message = 'No new names left. Try a broader topic or another category.'
+      message = 'No new cards left. Try a broader topic or another category.'
     } else if (data.error === 'empty') {
-      message = 'No new names found. Try a broader category, like “Olympic athletes”.'
+      message =
+        mode === 'timed'
+          ? 'No new cards found. Try a broader topic, like “cities”.'
+          : 'Who am I? needs real people. Try “Olympic athletes” or switch to Timed for other topics.'
     } else if (data.error === 'slow_down') {
       message = 'Lots of rounds! Wait a minute before generating another one.'
     } else if (data.error === 'daily_limit') {

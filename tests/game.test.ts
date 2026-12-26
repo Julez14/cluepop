@@ -70,3 +70,39 @@ test('invalid requests rejected before inference', async () => {
   assert.equal((await submit('Easy', 'x'.repeat(101))).status, 400)
   assert.equal((await submit('Great', 'Soccer')).status, 400)
 })
+test('timed returns category examples without a biography lookup, single requires verified people', async (t) => {
+  const origin = 'https://example.org'
+  const env = {
+    DECK_LIMIT: { limit: async () => ({ success: true }) },
+    USAGE: { prepare: () => ({ bind: () => ({ first: async () => ({ requests: 1 }) }) }) },
+    AI: {
+      run: async () => ({
+        choices: [{ message: { content: JSON.stringify({ names: ['Paris', 'Tokyo', 'Paris'] }) } }],
+      }),
+    },
+    DAILY_REQUESTS: '500',
+  } as unknown as Env
+  const verify = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ results: { bindings: [] } }),
+  )
+  async function deck(mode: string) {
+    const body = JSON.stringify({ mode, topic: 'cities', level: 'Easy' })
+    return worker.fetch(
+      new Request(origin + '/api/deck', {
+        method: 'POST',
+        body,
+        headers: {
+          Origin: origin,
+          'Content-Type': 'application/json',
+          'Content-Length': String(body.length),
+        },
+      }),
+      env,
+    )
+  }
+  assert.deepEqual(await (await deck('timed')).json(), { names: ['Paris', 'Tokyo'] })
+  assert.equal(verify.mock.callCount(), 0)
+  assert.equal((await deck('single')).status, 422)
+  assert.equal(verify.mock.callCount(), 1)
+  assert.equal((await deck('typo')).status, 400)
+})
