@@ -10,7 +10,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "prebuild": "wrangler types",
+    "dev:worker": "npm run build && wrangler dev"
   },
   "type": "module",
   "private": true,
