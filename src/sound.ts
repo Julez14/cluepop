@@ -4,7 +4,9 @@ export function unlock() {
   try {
     context ??= new AudioContext()
     if (context.state !== 'running') void context.resume().catch(() => {})
-  } catch { /* optional on older devices */ }
+  } catch {
+    /* optional on older devices */
+  }
 }
 
 const tones = {

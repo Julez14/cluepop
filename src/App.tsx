@@ -1,5 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, CircleHelp, Play, RotateCcw, Volume2, VolumeX, ArrowDown, ArrowUp, MessageCircleQuestion, Timer, Check, X, ArrowRight } from 'lucide-react'
+import {
+  ArrowLeft,
+  CircleHelp,
+  Play,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+  ArrowDown,
+  ArrowUp,
+  MessageCircleQuestion,
+  Timer,
+  Check,
+  X,
+  ArrowRight,
+} from 'lucide-react'
 import { Background, Brand } from './Art'
 import { Home, HowTo } from './Home'
 import { getDeck } from './data/decks'
@@ -8,34 +22,44 @@ import { Round } from './Round'
 import { play, unlock } from './sound'
 
 type Phase = 'home' | 'loading' | 'ready' | 'round' | 'results' | 'error'
-type Deck = { names:string[]; backup:boolean }
+type Deck = { names: string[]; backup: boolean }
 const pools = new Map<string, Deck>()
 const deckId = (s: Settings) => s.topic.toLowerCase() + ':' + s.level
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>('home')
-  const [settings, setSettings] = useState<Settings>({topic:'',level:'Easy',seconds:60,mode:'timed'})
+  const [settings, setSettings] = useState<Settings>({
+    topic: '',
+    level: 'Easy',
+    seconds: 60,
+    mode: 'timed',
+  })
   const [sound, setSound] = useState(true)
   const [help, setHelp] = useState(false)
-  const [deck, setDeck] = useState<Deck>({names:[],backup:false})
+  const [deck, setDeck] = useState<Deck>({ names: [], backup: false })
   const [error, setError] = useState('')
   const [results, setResults] = useState<Result[]>([])
   const [tilt, setTilt] = useState(false)
   const request = useRef<AbortController | null>(null)
   const single = settings.mode === 'single'
-  const score = results.filter(r=>r.mark==='correct').length
-  const passes = results.filter(r=>r.mark==='pass').length
+  const score = results.filter((r) => r.mark === 'correct').length
+  const passes = results.filter((r) => r.mark === 'pass').length
 
-  useEffect(()=>{window.scrollTo(0,0)},[phase])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [phase])
   function back() {
     request.current?.abort()
     setPhase('home')
   }
   async function prepare(options: Settings) {
-    if(sound) { unlock(); play('tap') }
+    if (sound) {
+      unlock()
+      play('tap')
+    }
     setSettings(options)
     const cached = pools.get(deckId(options))
-    if(cached && cached.names.length >= (options.mode==='single' ? 1 : 10)) {
+    if (cached && cached.names.length >= (options.mode === 'single' ? 1 : 10)) {
       setDeck(cached)
       setPhase('ready')
       return
@@ -46,87 +70,206 @@ export default function App() {
     try {
       const next = await getDeck(options, controller.signal, cached?.names)
       if (controller.signal.aborted) return
-      const pool = {...next, names: [...(cached?.names ?? []), ...next.names]}
-      pools.set(deckId(options),pool)
+      const pool = { ...next, names: [...(cached?.names ?? []), ...next.names] }
+      pools.set(deckId(options), pool)
       setDeck(pool)
       setPhase('ready')
-    } catch(err) {
+    } catch (err) {
       if (controller.signal.aborted) return
-      if (cached?.names.length) {setDeck(cached); setPhase('ready'); return}
+      if (cached?.names.length) {
+        setDeck(cached)
+        setPhase('ready')
+        return
+      }
       setError((err as Error).message)
       setPhase('error')
     }
   }
   async function begin() {
-    if(sound) unlock()
+    if (sound) unlock()
     let allowed = false
     if (!single && typeof DeviceOrientationEvent !== 'undefined') {
-      const Orientation = DeviceOrientationEvent as typeof DeviceOrientationEvent & { requestPermission?: ()=>Promise<string> }
-      try {allowed = !Orientation.requestPermission || await Orientation.requestPermission() === 'granted'} catch { /* touch controls */ }
+      const Orientation = DeviceOrientationEvent as typeof DeviceOrientationEvent & {
+        requestPermission?: () => Promise<string>
+      }
+      try {
+        allowed = !Orientation.requestPermission || (await Orientation.requestPermission()) === 'granted'
+      } catch {
+        /* touch controls */
+      }
     }
-    if (request.current?.signal.aborted && !pools.has(deckId(settings))) return
+
     setTilt(allowed)
     setPhase('round')
   }
   function finish(rows: Result[], remaining: string[]) {
-    const used = new Set(rows.map(r=>keyOf(r.name)))
-    for(const pool of pools.values()) pool.names = pool.names.filter(n=>!used.has(keyOf(n)))
-    pools.set(deckId(settings),{...deck,names:remaining})
+    const used = new Set(rows.map((r) => keyOf(r.name)))
+    for (const pool of pools.values()) pool.names = pool.names.filter((n) => !used.has(keyOf(n)))
+    pools.set(deckId(settings), { ...deck, names: remaining })
     setResults(rows)
     setPhase('results')
   }
-  if (phase==='round') return <Round settings={settings} deck={deck.names} tilt={tilt} sound={sound} finish={finish}/>
-  return <div className="app">
-    <Background/>
-    <header>
-      <Brand/>
-      <nav>
-        <button className="utility audio" aria-label={sound ? 'Mute sounds':'Enable sounds'} aria-pressed={sound} onClick={()=>{
-          if(!sound){unlock();play('tap')}
-          setSound(!sound)
-        }}>{sound ? <Volume2/>:<VolumeX/>}</button>
-        <button className="utility help" onClick={()=>setHelp(true)} aria-label="How to play"><CircleHelp/><span>How to play</span></button>
-      </nav>
-    </header>
-    {phase==='home' ? <Home initial={settings} start={prepare}/> :
-    <main className="between">
-      {phase!=='results' && <img src="/crew.svg" className="crew" alt=""/>}
-      <section className="panel center">
-        {phase==='loading' && <div role="status">
-          <div className="loading"><i/><i/><i/></div>
-          <h1>Picking names…</h1>
-          <p>{settings.topic} · {settings.level}</p>
-        </div>}
-        {phase==='error' && <div role="alert">
-          <h1>Let’s try again</h1>
-          <p>{error}</p>
-          <button className="primary" onClick={()=>prepare(settings)}><RotateCcw/>Try again</button>
-        </div>}
-        {phase==='ready' && <>
-          <div className="badge">{single ? <><MessageCircleQuestion/>Who am I?</>:<><Timer/>{settings.seconds}s</>} · {settings.level}</div>
-          <h1>{settings.topic}</h1>
-          {deck.backup && <small>Playing from the built-in deck</small>}
-          <p>Hold your phone sideways against your forehead with the screen facing your friends.</p>
-          {single ? <p><b>Ask questions until you guess the name.</b> Take as long as you like.</p> : <>
-            <div className="tilt-tips"><b><ArrowDown/>Down to score</b><b><ArrowUp/>Up to pass</b></div>
-            <small>Return upright after each tilt. Friends can also tap.</small>
-          </>}
-          <button className="primary" onClick={begin}><Play fill="currentColor"/>I’m ready</button>
-        </>}
-        {phase==='results' && <>
-          <div className="badge">{single ? 'You were' : settings.topic}</div>
-          {single ? <h1>{results[0].name}</h1> : <>
-            <h1>{score} {score===1?'point':'points'}!</h1>
-            <div className="summary">{score} correct · {passes} passed</div>
-            <ul className="result-list">{results.map(({name,mark})=>
-              <li key={name}><span>{name}</span><b className={mark}>{mark==='correct' ? <><Check/>Correct</> : mark==='pass' ? <><X/>Pass</> : <><Timer/>Time’s up</>}</b></li>)}
-            </ul>
-          </>}
-          <button className="primary" onClick={()=>prepare(settings)}>Next player<ArrowRight/></button>
-        </>}
-        <button className="back" onClick={back}><ArrowLeft size={19}/>{phase==='loading'?'Cancel':phase==='results'?'Change settings':'Back to setup'}</button>
-      </section>
-    </main>}
-    {help && <HowTo close={()=>setHelp(false)}/>}
-  </div>
+  if (phase === 'round')
+    return <Round settings={settings} deck={deck.names} tilt={tilt} sound={sound} finish={finish} />
+  return (
+    <div className="app">
+      <Background />
+      <header>
+        <Brand />
+        <nav>
+          <button
+            className="utility audio"
+            aria-label={sound ? 'Mute sounds' : 'Enable sounds'}
+            aria-pressed={sound}
+            onClick={() => {
+              if (!sound) {
+                unlock()
+                play('tap')
+              }
+              setSound(!sound)
+            }}
+          >
+            {sound ? <Volume2 /> : <VolumeX />}
+          </button>
+          <button className="utility help" onClick={() => setHelp(true)} aria-label="How to play">
+            <CircleHelp />
+            <span>How to play</span>
+          </button>
+        </nav>
+      </header>
+      {phase === 'home' ? (
+        <Home initial={settings} start={prepare} />
+      ) : (
+        <main className="between">
+          {phase !== 'results' && <img src="/crew.svg" className="crew" alt="" />}
+          <section className="panel center">
+            {phase === 'loading' && (
+              <div role="status">
+                <div className="loading">
+                  <i />
+                  <i />
+                  <i />
+                </div>
+                <h1>Picking names…</h1>
+                <p>
+                  {settings.topic} · {settings.level}
+                </p>
+              </div>
+            )}
+            {phase === 'error' && (
+              <div role="alert">
+                <h1>Let’s try again</h1>
+                <p>{error}</p>
+                <button className="primary" onClick={() => prepare(settings)}>
+                  <RotateCcw />
+                  Try again
+                </button>
+              </div>
+            )}
+            {phase === 'ready' && (
+              <>
+                <div className="badge">
+                  {single ? (
+                    <>
+                      <MessageCircleQuestion />
+                      Who am I?
+                    </>
+                  ) : (
+                    <>
+                      <Timer />
+                      {settings.seconds}s
+                    </>
+                  )}{' '}
+                  · {settings.level}
+                </div>
+                <h1>{settings.topic}</h1>
+                {deck.backup && <small>Playing from the built-in deck</small>}
+                <p>
+                  Hold your phone sideways against your forehead with the screen facing your friends.
+                </p>
+                {single ? (
+                  <p>
+                    <b>Ask questions until you guess the name.</b> Take as long as you like.
+                  </p>
+                ) : (
+                  <>
+                    <div className="tilt-tips">
+                      <b>
+                        <ArrowDown />
+                        Down to score
+                      </b>
+                      <b>
+                        <ArrowUp />
+                        Up to pass
+                      </b>
+                    </div>
+                    <small>Return upright after each tilt. Friends can also tap.</small>
+                  </>
+                )}
+                <button className="primary" onClick={begin}>
+                  <Play fill="currentColor" />
+                  I’m ready
+                </button>
+              </>
+            )}
+            {phase === 'results' && (
+              <>
+                <div className="badge">{single ? 'You were' : settings.topic}</div>
+                {single ? (
+                  <h1>{results[0].name}</h1>
+                ) : (
+                  <>
+                    <h1>
+                      {score} {score === 1 ? 'point' : 'points'}!
+                    </h1>
+                    <div className="summary">
+                      {score} correct · {passes} passed
+                    </div>
+                    <ul className="result-list">
+                      {results.map(({ name, mark }) => (
+                        <li key={name}>
+                          <span>{name}</span>
+                          <b className={mark}>
+                            {mark === 'correct' ? (
+                              <>
+                                <Check />
+                                Correct
+                              </>
+                            ) : mark === 'pass' ? (
+                              <>
+                                <X />
+                                Pass
+                              </>
+                            ) : (
+                              <>
+                                <Timer />
+                                Time’s up
+                              </>
+                            )}
+                          </b>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <button className="primary" onClick={() => prepare(settings)}>
+                  Next player
+                  <ArrowRight />
+                </button>
+              </>
+            )}
+            <button className="back" onClick={back}>
+              <ArrowLeft size={19} />
+              {phase === 'loading'
+                ? 'Cancel'
+                : phase === 'results'
+                  ? 'Change settings'
+                  : 'Back to setup'}
+            </button>
+          </section>
+        </main>
+      )}
+      {help && <HowTo close={() => setHelp(false)} />}
+    </div>
+  )
 }

@@ -5,15 +5,17 @@
   "workers_dev": true,
   "main": "worker/index.ts",
   "assets": { "directory": "./dist" },
-  "vars": { "OPENAI_MODEL": "gpt-6-luna", "DAILY_REQUESTS": "500" },
+  "ai": { "binding": "AI", "remote": true },
+  "preview_urls": false,
+  "vars": { "DAILY_REQUESTS": "500" },
   "ratelimits": [
-    { "name": "DECK_LIMIT", "namespace_id": "684962", "simple": { "limit": 8, "period": 60 } }
+    { "name": "DECK_LIMIT", "namespace_id": "684962", "simple": { "limit": 8, "period": 60 } },
   ],
   "d1_databases": [
     {
       "binding": "USAGE",
       "database_name": "cluepop-usage",
-      "database_id": "34689ea4-9836-4490-98e9-d88e187e2824"
-    }
-  ]
+      "database_id": "34689ea4-9836-4490-98e9-d88e187e2824",
+    },
+  ],
 }

@@ -1,9 +1,24 @@
 import { keyOf, levels, shuffled, uniqueNames, type Settings } from '../game'
 
 export const suggestions = ['Soccer', 'Actors', 'Pop stars', 'NBA']
-const surprises = [...suggestions, 'Tennis champions', 'Canadian rappers', 'Formula 1 drivers', 'Famous scientists', 'YouTubers', 'Olympic athletes', 'Rock legends', 'Stand-up comedians', 'Celebrity chefs', 'Famous inventors', 'K-pop idols', 'World leaders', 'Film directors']
+const surprises = [
+  ...suggestions,
+  'Tennis champions',
+  'Canadian rappers',
+  'Formula 1 drivers',
+  'Famous scientists',
+  'YouTubers',
+  'Olympic athletes',
+  'Rock legends',
+  'Stand-up comedians',
+  'Celebrity chefs',
+  'Famous inventors',
+  'K-pop idols',
+  'World leaders',
+  'Film directors',
+]
 export function surprise(topic: string) {
-  return shuffled(surprises.filter(name => keyOf(name) !== keyOf(topic)))[0]
+  return shuffled(surprises.filter((name) => keyOf(name) !== keyOf(topic)))[0]
 }
 
 // Handpicked reserve decks for network errors or a temporary generation limit.
@@ -42,36 +57,46 @@ const reserve = [
   },
 ]
 
-export function fallback({topic, level}: Settings) {
-  const match = reserve.find(deck => deck.topics.some(alias => keyOf(alias) === keyOf(topic)))
+export function fallback({ topic, level }: Settings) {
+  const match = reserve.find((deck) => deck.topics.some((alias) => keyOf(alias) === keyOf(topic)))
   return match ? match.names[levels.indexOf(level)].split('|') : []
 }
 
 const historyKey = 'cluepop-seen-v1'
-type Seen = {topic: string; name: string}
+type Seen = { topic: string; name: string }
 function loadHistory(): Seen[] {
-  try { return JSON.parse(sessionStorage.getItem(historyKey) || '[]') } catch { return [] }
+  try {
+    return JSON.parse(sessionStorage.getItem(historyKey) || '[]')
+  } catch {
+    return []
+  }
 }
 const history = loadHistory()
 export function remember(topic: string, name: string) {
-  history.push({topic: keyOf(topic), name})
+  history.push({ topic: keyOf(topic), name })
   if (history.length > 600) history.shift()
-  try { sessionStorage.setItem(historyKey, JSON.stringify(history)) } catch { /* private browsing */ }
+  try {
+    sessionStorage.setItem(historyKey, JSON.stringify(history))
+  } catch {
+    /* private browsing */
+  }
 }
 
 export async function getDeck(settings: Settings, signal: AbortSignal, pending: string[] = []) {
-  const {topic, level} = settings
-  const seen = history.map(entry => entry.name)
-  const recent = history.filter(entry => entry.topic === keyOf(topic)).map(entry => entry.name)
+  const { topic, level } = settings
+  const seen = history.map((entry) => entry.name)
+  const recent = history.filter((entry) => entry.topic === keyOf(topic)).map((entry) => entry.name)
   const exclude = [...recent, ...pending].slice(-45)
   let message = 'Couldn’t reach the name generator. Check your connection and try again.'
   let names: string[] = []
   try {
     const response = await fetch('/api/deck', {
-      method: 'POST', signal, headers: {'Content-Type':'application/json'},
+      method: 'POST',
+      signal,
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ topic, level, exclude }),
     })
-    const data = await response.json() as {names?: string[]; error?: string}
+    const data = (await response.json()) as { names?: string[]; error?: string }
     if (response.ok && Array.isArray(data.names)) {
       names = uniqueNames(data.names, [...seen, ...pending])
       message = 'No new names left. Try a broader topic or another category.'
@@ -85,8 +110,13 @@ export async function getDeck(settings: Settings, signal: AbortSignal, pending: 
   } catch {
     if (signal.aborted) throw new Error('Cancelled')
   }
-  if (names.length) return {names: shuffled(names), backup: false}
+  if (names.length) {
+    // Keep the highest-profile suggestions near the front for casual players.
+    const cards =
+      level === 'Easy' ? [...shuffled(names.slice(0, 7)), ...shuffled(names.slice(7))] : shuffled(names)
+    return { names: cards, backup: false }
+  }
   const backup = uniqueNames(fallback(settings), [...seen, ...pending])
-  if (backup.length) return {names: shuffled(backup), backup: true}
+  if (backup.length) return { names: shuffled(backup), backup: true }
   throw new Error(message)
 }

@@ -8,7 +8,10 @@ export function articleUrls(items: unknown[]) {
     if (typeof title !== 'string' || !title.trim() || title.length > 85) continue
     const path = title.trim().normalize('NFC').replace(/\s+/g, '_').replace(/[’‘]/g, "'")
     urls.add('https://en.wikipedia.org/wiki/' + encodeURIComponent(path))
-    if (urls.size >= 30) break
+    // The model sometimes appends an occupation to an already unique title.
+    const short = path.replace(/_\([^()]+\)$/, '')
+    if (short !== path) urls.add('https://en.wikipedia.org/wiki/' + encodeURIComponent(short))
+    if (urls.size >= 24) break
   }
   return urls
 }
@@ -18,23 +21,34 @@ export function articleUrls(items: unknown[]) {
 export async function peopleOnly(titles: unknown[], exclude: string[]) {
   const urls = articleUrls(titles)
   if (!urls.size) return []
-  const query = `SELECT ?page ?name WHERE {
-    VALUES ?page { ${Array.from(urls, url=>'<'+url+'>').join(' ')} }
+  const query = `SELECT ?page WHERE {
+    VALUES ?page { ${Array.from(urls, (url) => '<' + url + '>').join(' ')} }
     ?page schema:about ?human.
-    ?human wdt:P31 wd:Q5 ; rdfs:label ?name.
-    FILTER(LANG(?name)="en")
+    ?human wdt:P31 wd:Q5.
   }`
-  const params = new URLSearchParams({format:'json',query})
+  const params = new URLSearchParams({ format: 'json', query })
   const res = await fetch('https://query.wikidata.org/sparql?' + params, {
     signal: AbortSignal.timeout(7000),
-    headers: { 'User-Agent': 'CluePop/1.0 (https://github.com/Julez14/cluepop)', Accept:'application/sparql-results+json' },
+    headers: {
+      'User-Agent': 'CluePop/1.0 (https://github.com/Julez14/cluepop)',
+      Accept: 'application/sparql-results+json',
+    },
   })
   if (!res.ok) {
-    console.warn('Person verification unavailable',res.status)
+    console.warn('Person verification unavailable', res.status)
     throw new Error('Verification unavailable')
   }
-  type Row = {page:{value:string};name:{value:string}}
-  const {results} = await res.json() as {results:{bindings:Row[]}}
-  const verified = results.bindings.filter(row=>urls.has(row.page.value)).map(row=>row.name.value)
-  return uniqueNames(verified,exclude)
+  type Row = { page: { value: string } }
+  const { results } = (await res.json()) as { results: { bindings: Row[] } }
+  const verified = new Set(results.bindings.map((row) => row.page.value))
+  // Keep relevance order. Use the matched biography title and omit Wikipedia's
+  // parenthetical disambiguation suffix, e.g. "Drake (musician)" becomes "Drake".
+  const names = [...urls]
+    .filter((url) => verified.has(url))
+    .map((url) =>
+      decodeURIComponent(url.slice('https://en.wikipedia.org/wiki/'.length))
+        .replaceAll('_', ' ')
+        .replace(/ \([^()]+\)$/, ''),
+    )
+  return uniqueNames(names, exclude)
 }

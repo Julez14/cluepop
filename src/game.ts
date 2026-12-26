@@ -1,11 +1,15 @@
 export const levels = ['Easy', 'Medium', 'Hard'] as const
-export type Level = typeof levels[number]
+export type Level = (typeof levels)[number]
 export type Settings = { mode: 'timed' | 'single'; topic: string; level: Level; seconds: number }
 export type Mark = 'correct' | 'pass'
 export type Result = { name: string; mark: Mark | 'timeout' }
 
-export const keyOf = (value: string) => value.toLowerCase().normalize('NFKD')
-  .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]/gu, '')
+export const keyOf = (value: string) =>
+  value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^\p{L}\p{N}]/gu, '')
 
 export function uniqueNames(values: unknown[], exclude: string[] = []) {
   const keys = new Set(exclude.map(keyOf))
@@ -14,8 +18,14 @@ export function uniqueNames(values: unknown[], exclude: string[] = []) {
     if (typeof item !== 'string') continue
     const name = item.trim().replace(/\s+/g, ' ')
     const key = keyOf(name)
-    if (!key || keys.has(key) || name.length > 55 || !/\p{L}/u.test(name) ||
-        !/^[\p{L}\p{M}\p{N} .'’&$·!-]+$/u.test(name)) continue
+    if (
+      !key ||
+      keys.has(key) ||
+      name.length > 55 ||
+      !/\p{L}/u.test(name) ||
+      !/^[\p{L}\p{M}\p{N} .'’&$·!-]+$/u.test(name)
+    )
+      continue
     keys.add(key)
     names.push(name)
   }
@@ -39,9 +49,10 @@ export function tiltReader() {
   return (beta: number, gamma: number, now: number): Mark | null => {
     const rad = Math.PI / 180
     const z = Math.cos(beta * rad) * Math.cos(gamma * rad)
+    // Some phones only emit updates when the orientation changes.
+    if (uprightSince !== null && now - uprightSince >= 110) armed = true
     if (Math.abs(z) < 0.32) {
       uprightSince ??= now
-      if (now - uprightSince >= 110) armed = true
     } else {
       uprightSince = null
       if (armed && Math.abs(z) > 0.65) {

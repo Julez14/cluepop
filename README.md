@@ -1,0 +1,29 @@
+# CluePop!
+
+[Play the game](https://cluepop.juelzlax.workers.dev) on a phone with friends.
+
+Type a topic or use a quick pick. Choose Easy, Medium, or Hard. When ready, hold the phone sideways at your forehead with the screen facing the group.
+
+- **Timed** gives the group 30, 60, 90, or 5–600 custom seconds to give clues. Tilt the screen toward the floor for a point or toward the ceiling to pass for zero. Return upright between tilts. Friends can tap the buttons, and a keyboard supports the down and up arrows. The score breakdown is read-only.
+- **Who am I?** shows one real person. Ask questions until you can identify them. Tap End turn to see the name and pass the phone. There is no timer or tilt scoring.
+
+## How decks work
+
+Cloudflare Workers AI runs Gemma 4 through the Worker's AI binding. It receives a topic, difficulty and recent exclusions. The Worker checks candidate biography titles against [Wikidata](https://www.wikidata.org/wiki/Q5) in one batch. Only pages linked to an individual human are eligible. The display strips disambiguation suffixes. Topic relevance and difficulty are model judgments and may be imperfect.
+
+If generation or verification is unavailable, four handpicked reserve decks support Soccer, Actors, Pop stars and NBA. A very narrow topic can run out before the clock expires. Unused names stay in memory for the next turn. The tab remembers up to 600 recently displayed names in session storage.
+
+The rate limiter allows eight generation requests per minute per IP at a Cloudflare location. A D1 counter limits generation attempts across the whole game to 500 per UTC day. D1 stores only the day and count. Both limits are configured in `wrangler.jsonc`. No API keys are needed. Cloudflare usage applies to live generation.
+
+## Development
+
+Use Node 22.12+ and npm. Run `npm ci` from this directory.
+
+- `npm run dev` runs the UI with Vite. Without the Worker, use the four quick picks to play.
+- `npx wrangler d1 migrations apply cluepop-usage --local` initializes a local counter. Then `npm run dev:worker` builds the frontend and starts the Worker with remote AI inference. This needs Cloudflare authentication.
+- `npm test` runs the unit tests. For browser tests install the test browsers once with `npx playwright install chromium webkit`, then run `npm run test:e2e`. To use an installed copy of Chrome, set `CHROME_CHANNEL=chrome`. The tests simulate motion and supply their own decks.
+- `npm run build` generates Worker types, checks TypeScript and builds static assets.
+
+## Deployment
+
+The production Worker and D1 binding already exist. From the authenticated Cloudflare account, apply any new migrations with `npx wrangler d1 migrations apply cluepop-usage --remote` and deploy with `npm run deploy`. Pushing to GitHub alone does not publish a release.
