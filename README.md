@@ -7,6 +7,10 @@ Type a topic or use a quick pick. Choose Easy, Medium, or Hard. When ready, hold
 - **Timed** gives the group 30, 60, 90, or 5–600 custom seconds to give clues. Tilt the screen toward the floor for a point or toward the ceiling to pass for zero. Return upright between tilts. Friends can tap the buttons, and a keyboard supports the down and up arrows. The score breakdown is read-only.
 - **Who am I?** shows one real person. Ask questions until you can identify them. Tap End turn to see the name and pass the phone. There is no timer or tilt scoring.
 
+## Fullscreen
+
+Tap the four corners beside the sound button. Fullscreen stays on between turns until you exit. In browsers that cannot hide their tabs, the button explains how to launch from the Home Screen. On iPhone, open the game in Safari, choose Share → Add to Home Screen, enable Open as Web App if shown, and tap Add. Start the game from its icon. An internet connection is still required.
+
 ## How decks work
 
 Cloudflare Workers AI runs Gemma 4 through the Worker's AI binding. It receives a topic, difficulty and recent exclusions. The Worker checks candidate biography titles against [Wikidata](https://www.wikidata.org/wiki/Q5) in one batch. Only pages linked to an individual human are eligible. The display strips disambiguation suffixes. Topic relevance and difficulty are model judgments and may be imperfect.

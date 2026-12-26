@@ -651,8 +651,59 @@ legend svg {
   font: 400 30px var(--type);
   font-variant-numeric: tabular-nums;
 }
-.hud .utility {
+.round-tools {
+  display: flex;
   justify-self: end;
+  gap: 10px;
+}
+.screen-notice {
+  position: fixed;
+  bottom: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 95%;
+  background: var(--ink);
+  color: white;
+  border-radius: 16px;
+  padding: 9px 14px;
+  font-size: 16px;
+  pointer-events: none;
+}
+.handoff-actions .fullscreen {
+  display: none;
+}
+.round .center > .fullscreen {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+}
+@media (max-width: 370px) {
+  .brand {
+    font-size: 32px;
+  }
+  nav,
+  .round-tools {
+    gap: 6px;
+  }
+  .hud {
+    gap: 6px;
+  }
+  .hud strong {
+    font-size: 26px;
+  }
+  .hud .utility {
+    height: 38px;
+    min-width: 38px;
+  }
+}
+@media (min-width: 1031px) and (max-width: 1190px) {
+  .help span {
+    display: none;
+  }
+  .help {
+    padding: 0;
+  }
 }
 .urgent {
   color: #9c123e;
@@ -697,10 +748,16 @@ legend svg {
   border: var(--line);
   border-radius: 18px;
 }
+.solo .actions .fullscreen {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border-width: 2px;
+}
 .actions svg {
   stroke-width: 3;
 }
-.solo .actions .utility {
+.solo .actions .utility:not(.fullscreen) {
   width: auto;
   height: 44px;
   padding: 0 17px;
@@ -1024,6 +1081,19 @@ legend svg {
 @media (orientation: landscape) and (max-height: 540px) {
   .app:has(.between) {
     padding: 12px max(15px, env(safe-area-inset-right)) 20px max(15px, env(safe-area-inset-left));
+  }
+  .handoff-actions {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    align-items: center;
+    margin-top: 10px;
+  }
+  .handoff-actions .back {
+    margin: 0;
+  }
+  .handoff-actions .fullscreen {
+    display: inline-flex;
   }
   .app:has(.between) header,
   .between .crew {

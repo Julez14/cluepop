@@ -15,6 +15,7 @@ import {
   ArrowRight,
 } from 'lucide-react'
 import { Background, Brand } from './Art'
+import { Fullscreen } from './Fullscreen'
 import { Home, HowTo } from './Home'
 import { getDeck } from './data/decks'
 import { keyOf, type Settings, type Result } from './game'
@@ -117,6 +118,7 @@ export default function App() {
       <header>
         <Brand />
         <nav>
+          <Fullscreen />
           <button
             className="utility audio"
             aria-label={sound ? 'Mute sounds' : 'Enable sounds'}
@@ -258,14 +260,17 @@ export default function App() {
                 </button>
               </>
             )}
-            <button className="back" onClick={back}>
-              <ArrowLeft size={19} />
-              {phase === 'loading'
-                ? 'Cancel'
-                : phase === 'results'
-                  ? 'Change settings'
-                  : 'Back to setup'}
-            </button>
+            <div className="handoff-actions">
+              <button className="back" onClick={back}>
+                <ArrowLeft size={19} />
+                {phase === 'loading'
+                  ? 'Cancel'
+                  : phase === 'results'
+                    ? 'Change settings'
+                    : 'Back to setup'}
+              </button>
+              <Fullscreen />
+            </div>
           </section>
         </main>
       )}

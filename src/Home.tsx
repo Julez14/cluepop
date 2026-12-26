@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import {
   Dices,
   Gauge,
@@ -11,35 +11,10 @@ import {
   ArrowUp,
   UsersRound,
 } from 'lucide-react'
+import { Modal } from './Modal'
 import { CategoryIcon, Face } from './Art'
 import { suggestions, surprise } from './data/decks'
 import { levels, type Settings } from './game'
-
-function Modal({ children, close, title }: { children: ReactNode; close: () => void; title: string }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    ref.current?.showModal()
-  }, [])
-  return (
-    <dialog
-      className="panel modal"
-      aria-label={title}
-      ref={ref}
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close()
-      }}
-    >
-      <div className="modal-inner">
-        <button type="button" className="close" onClick={close} aria-label="Close">
-          <X />
-        </button>
-        <h2>{title}</h2>
-        {children}
-      </div>
-    </dialog>
-  )
-}
 
 export function HowTo({ close }: { close: () => void }) {
   return (

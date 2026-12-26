@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Pause, Play, StepForward, Timer, Eye, ArrowDown, ArrowUp } from 'lucide-react'
 import { displayTime, tiltReader, type Settings, type Result, type Mark } from './game'
 import { getDeck, remember } from './data/decks'
+import { Fullscreen } from './Fullscreen'
 import { play } from './sound'
 
 type Props = {
@@ -223,6 +224,7 @@ export function Round({ settings, deck, tilt, sound, finish }: Props) {
       <main className="round centered">
         <section className="panel center">
           <h1>Paused</h1>
+          <Fullscreen />
           <button className="primary" onClick={() => commands.current.resume()}>
             <Play fill="currentColor" />
             Resume
@@ -259,9 +261,12 @@ export function Round({ settings, deck, tilt, sound, finish }: Props) {
             <Timer />
             {displayTime(seconds)}
           </strong>
-          <button className="utility" aria-label="Pause" onClick={() => commands.current.pause()}>
-            <Pause fill="currentColor" />
-          </button>
+          <div className="round-tools">
+            <Fullscreen timed />
+            <button className="utility" aria-label="Pause" onClick={() => commands.current.pause()}>
+              <Pause fill="currentColor" />
+            </button>
+          </div>
           <div className="meter">
             <i style={{ width: (seconds / settings.seconds) * 100 + '%' }} />
           </div>
@@ -270,10 +275,13 @@ export function Round({ settings, deck, tilt, sound, finish }: Props) {
       <Name name={name} />
       <div className="actions">
         {single ? (
-          <button className="utility" onClick={() => commands.current.end()}>
-            <Eye />
-            End turn
-          </button>
+          <>
+            <Fullscreen />
+            <button className="utility" onClick={() => commands.current.end()}>
+              <Eye />
+              End turn
+            </button>
+          </>
         ) : (
           <>
             <button className="utility skip" onClick={() => commands.current.mark('pass')}>
