@@ -3,8 +3,23 @@ import { keyOf } from '../game'
 export const scandalTopic = 'Celebrity scandals'
 
 export const funnySuggestions = {
-  timed: ['Terrible superpowers', 'Worst first dates', scandalTopic],
-  single: ['Reality TV villains', 'Chaotic celebrity chefs', scandalTopic],
+  timed: [
+    'Terrible superpowers',
+    'Worst first dates',
+    scandalTopic,
+    'Rejected ice cream flavors',
+    'Useless inventions',
+    'Worst wedding gifts',
+    'Excuses for being late',
+    'Terrible band names',
+  ],
+  single: [
+    'Reality TV villains',
+    'Chaotic celebrity chefs',
+    scandalTopic,
+    'Celebrities famous for memes',
+    'Comedians with ridiculous stage names',
+  ],
 }
 
 // Eligibility is a documented public case. Cards show stage names only.
