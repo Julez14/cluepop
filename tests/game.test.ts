@@ -106,3 +106,35 @@ test('timed returns category examples without a biography lookup, single require
   assert.equal(verify.mock.callCount(), 1)
   assert.equal((await deck('typo')).status, 400)
 })
+
+test('daily cap blocks generation and leaves the built-in deck playable', async () => {
+  const origin = 'https://example.org'
+  const env = {
+    DECK_LIMIT: { limit: async () => ({ success: true }) },
+    USAGE: { prepare: () => ({ bind: () => ({ first: async () => null }) }) },
+    AI: { run: async () => assert.fail('AI must not run after the cap is reached') },
+    DAILY_REQUESTS: '120',
+  } as unknown as Env
+  function deck(topic: string, settings = env) {
+    const body = JSON.stringify({ mode: 'timed', topic, level: 'Easy' })
+    return worker.fetch(
+      new Request(origin + '/api/deck', {
+        method: 'POST',
+        body,
+        headers: {
+          Origin: origin,
+          'Content-Type': 'application/json',
+          'Content-Length': String(body.length),
+        },
+      }),
+      settings,
+    )
+  }
+
+  const capped = await deck('cities')
+  assert.equal(capped.status, 429)
+  assert.deepEqual(await capped.json(), { error: 'daily_limit' })
+  const paused = { ...env, DAILY_REQUESTS: '0' } as unknown as Env
+  assert.equal((await deck('cities', paused)).status, 429)
+  assert.equal((await deck('Celebrity scandals', paused)).status, 200)
+})

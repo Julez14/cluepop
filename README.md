@@ -17,7 +17,7 @@ Cloudflare Workers AI runs Gemma 4 through the Worker's AI binding. It receives 
 
 If generation or verification is unavailable, handpicked reserve decks support Soccer, Actors, Pop stars and NBA, plus Cities in Timed. A very narrow topic can run out before the clock expires. Unused names stay in memory for the next turn. The tab remembers up to 600 recently displayed names in session storage.
 
-The rate limiter allows eight generation requests per minute per IP at a Cloudflare location. A D1 counter limits generation attempts across the whole game to 500 per UTC day. D1 stores only the day and count. Both limits are configured in `wrangler.jsonc`. No API keys are needed. Cloudflare usage applies to live generation.
+The rate limiter allows eight generation requests per minute per IP at a Cloudflare location. An atomic D1 counter caps AI attempts at 120 per UTC day, and each request has a bounded prompt and a 360-token output limit. These limits leave headroom in the shared Cloudflare AI allowance. Other Workers can use that same allowance, and Workers Paid can bill account-wide overages. Set `DAILY_REQUESTS` to `0` to disable generation while keeping built-in decks available. D1 stores only the day and count. [Cloudflare AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
 
 ## Development
 

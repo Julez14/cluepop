@@ -7,7 +7,7 @@
   "assets": { "directory": "./dist" },
   "ai": { "binding": "AI", "remote": true },
   "preview_urls": false,
-  "vars": { "DAILY_REQUESTS": "500" },
+  "vars": { "DAILY_REQUESTS": "120" },
   "ratelimits": [
     { "name": "DECK_LIMIT", "namespace_id": "684962", "simple": { "limit": 8, "period": 60 } },
   ],

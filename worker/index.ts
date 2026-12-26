@@ -2,6 +2,10 @@ import { scandalCards, isScandalTopic } from '../src/data/funny'
 import { peopleOnly } from './people'
 import { levels, uniqueNames, type Level, type Settings } from '../src/game'
 
+const maxModelOutputTokens = 360
+const maxModelUserBytes = 1200
+const encoder = new TextEncoder()
+
 const difficulty = {
   Easy: 'Start with the biggest household names that casual players recognize today. Prioritize internationally famous stars of the last 15 years, alongside a few all-time legends. Avoid obscure choices.',
   Medium: 'Recognizable to regular fans. Mix major stars with familiar supporting figures.',
@@ -43,12 +47,20 @@ async function generate(
     ...(timed ? timedRules : peopleRules),
     'Reply with a JSON object containing just the names array.',
   ].join('\n')
+  // Bound the model input even when recent answers contain multibyte text.
+  // Keep the newest exclusions if the entire history does not fit.
+  const modelExclusions = [...exclude]
+  let modelInput = JSON.stringify({ topic, exclude: modelExclusions })
+  while (encoder.encode(modelInput).byteLength > maxModelUserBytes && modelExclusions.length) {
+    modelExclusions.shift()
+    modelInput = JSON.stringify({ topic, exclude: modelExclusions })
+  }
   const response = await env.AI.run('@cf/google/gemma-4-26b-a4b-it', {
     messages: [
       { role: 'system', content: instructions },
-      { role: 'user', content: JSON.stringify({ topic, exclude }) },
+      { role: 'user', content: modelInput },
     ],
-    max_tokens: 360,
+    max_tokens: maxModelOutputTokens,
     temperature: 0.3,
     chat_template_kwargs: { enable_thinking: false },
     response_format: {
@@ -100,6 +112,10 @@ export default {
       const names = uniqueNames(scandalCards, exclude)
       return names.length ? reply({ names }) : reply({ error: 'empty' }, 422)
     }
+    const dailyLimit = Number(env.DAILY_REQUESTS)
+    if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1) {
+      return reply({ error: 'daily_limit' }, 429)
+    }
     try {
       const { success } = await env.DECK_LIMIT.limit({
         key: request.headers.get('CF-Connecting-IP') || 'local',
@@ -113,7 +129,7 @@ export default {
         WHERE requests < ? RETURNING requests
       `,
       )
-        .bind(Number(env.DAILY_REQUESTS))
+        .bind(dailyLimit)
         .first()
       if (!slot) return reply({ error: 'daily_limit' }, 429)
       const names = await generate(env, topic, level, exclude, mode)

@@ -138,7 +138,7 @@ export async function getDeck(settings: Settings, signal: AbortSignal, pending: 
     } else if (data.error === 'slow_down') {
       message = 'Lots of rounds! Wait a minute before generating another one.'
     } else if (data.error === 'daily_limit') {
-      message = 'Today’s AI limit is reached. Try one of the four quick picks.'
+      message = 'Today’s AI limit is reached. Try a quick pick or Celebrity scandals.'
     }
   } catch {
     if (signal.aborted) throw new Error('Cancelled')
