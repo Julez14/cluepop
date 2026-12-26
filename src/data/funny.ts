@@ -62,6 +62,28 @@ export const scandalCards = [
   'Teresa Giudice',
   // https://www.justice.gov/usao-sdny/pr/reality-show-cast-member-jennifer-shah-sentenced-78-months-prison-running-nationwide
   'Jen Shah',
+  // https://www.latimes.com/archives/la-xpm-1992-02-11-mn-1611-story.html
+  'Mike Tyson',
+  // https://apnews.com/article/581c38d53dc37f86d5b038f6c23e4b77
+  'Young Thug',
+  // https://www.justice.gov/usao-sdny/pr/recording-artist-and-performer-tekashi-6ix-9ine-and-five-other-members-and-associates
+  'Tekashi 6ix9ine',
+  // https://www.justice.gov/usao-edny/pr/willie-junior-maxwell-ii-also-known-fetty-wap-sentenced-6-years-imprisonment-drug-0
+  'Fetty Wap',
+  // https://abcnews.com/US/allison-mack-sentenced-years-prison-role-nxivm/story?id=78579948
+  'Allison Mack',
+  // https://www.justice.gov/usao-sdin/pr/jared-s-fogle-sentenced-child-pornography-case
+  'Jared Fogle',
+  // https://www.justice.gov/usao-wdpa/pr/reality-tv-performer-admits-defrauding-bankruptcy-court-illegally-transporting-cash-us
+  'Abby Lee Miller',
+  // https://www.justice.gov/usao-ndga/pr/television-personalities-sentenced-years-federal-prison-fraud-and-tax-evasion
+  // https://www.justice.gov/index.php/pardon/clemency-grants-president-donald-j-trump-2025-present
+  'Todd Chrisley',
+  'Julie Chrisley',
+  // https://www.justice.gov/usao-sdny/pr/william-mcfarland-sentenced-6-years-prison-manhattan-federal-court-engaging-multiple
+  'Billy McFarland',
+  // https://www.justice.gov/usao-edny/pr/martin-shkreli-sentenced-seven-years-imprisonment-multi-million-dollar-fraud-scheme
+  'Martin Shkreli',
 ]
 
 export function isScandalTopic(topic: string) {
