@@ -152,3 +152,60 @@ test('browse, search and apply mode-specific suggestions', async ({ page }) => {
   await tap(page, 'Random category')
   await expect(page.locator('#topic')).not.toHaveValue('')
 })
+
+test('daily cap is visible on setup, when using a fallback, and when a custom deck is blocked', async ({
+  page,
+}) => {
+  await page.route('**/api/ai-status', (route) => route.fulfill({ json: { capped: true } }))
+  await page.route('**/api/deck', (route) =>
+    route.fulfill({ status: 429, json: { error: 'daily_limit' } }),
+  )
+  await page.reload()
+  const notice = page.getByRole('status').filter({ hasText: 'Daily AI limit reached' })
+  await expect(notice).toContainText('Custom categories return at')
+  await tap(page, 'Soccer')
+  await tap(page, 'Start game')
+  await expect(page.getByText('Playing from the built-in deck')).toBeVisible()
+  await expect(notice).toBeVisible()
+  await tap(page, 'Back to setup')
+  await page.locator('#topic').fill('Unusual instruments')
+  await tap(page, 'Start game')
+  await expect(page.getByText('Pick a built-in deck')).toBeVisible()
+  await expect(notice).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+})
+
+test('the next unsuccessful AI request announces a cap reached after setup loaded', async ({ page }) => {
+  await page.route('**/api/ai-status', (route) => route.fulfill({ json: { capped: false } }))
+  await page.route('**/api/deck', (route) =>
+    route.fulfill({ status: 429, json: { error: 'daily_limit' } }),
+  )
+  await page.reload()
+  await expect(page.getByText('Daily AI limit reached')).toHaveCount(0)
+  await tap(page, 'NBA')
+  await tap(page, 'Start game')
+  await expect(page.getByRole('status')).toContainText('Daily AI limit reached')
+  await expect(page.getByText('Playing from the built-in deck')).toBeVisible()
+})
+
+test('a cap reached during a timed refill preserves the round and appears at the handoff', async ({
+  page,
+}) => {
+  let requests = 0
+  await page.route('**/api/deck', (route) => {
+    requests += 1
+    return requests === 1
+      ? route.fulfill({ json: { names: names.slice(0, 7) } })
+      : route.fulfill({ status: 429, json: { error: 'daily_limit' } })
+  })
+  await page.locator('#topic').fill('Famous players')
+  await start(page)
+  await tap(page, 'Correct')
+  await page.clock.runFor(800)
+  await expect(page.locator('.hud b')).toHaveText('1')
+  await expect(page.getByText('Daily AI limit reached')).toHaveCount(0)
+  await tap(page, 'Pause')
+  await tap(page, 'End round')
+  await expect(page.getByText('Daily AI limit reached')).toBeVisible()
+  await expect(page.locator('.summary')).toHaveText('1 correct · 0 passed')
+})

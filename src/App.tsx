@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   CircleHelp,
@@ -17,7 +17,7 @@ import {
 import { Background, Brand } from './Art'
 import { Fullscreen } from './Fullscreen'
 import { Home, HowTo } from './Home'
-import { getDeck } from './data/decks'
+import { dailyLimitMessage, getDeck } from './data/decks'
 import { keyOf, type Settings, type Result } from './game'
 import { Round } from './Round'
 import { play, unlock } from './sound'
@@ -40,6 +40,7 @@ export default function App() {
   const [deck, setDeck] = useState<Deck>({ names: [], backup: false })
   const [error, setError] = useState('')
   const [results, setResults] = useState<Result[]>([])
+  const [capResetAt, setCapResetAt] = useState<number | null>(null)
   const [tilt, setTilt] = useState(false)
   const request = useRef<AbortController | null>(null)
   const single = settings.mode === 'single'
@@ -49,6 +50,49 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [phase])
+  const onDailyLimit = useCallback(() => {
+    const now = new Date()
+    setCapResetAt(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1))
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/ai-status', { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) return
+        const data = (await response.json()) as { capped?: boolean }
+        if (data.capped && !controller.signal.aborted) onDailyLimit()
+      })
+      .catch(() => {
+        /* Deck requests also report the cap. */
+      })
+    return () => controller.abort()
+  }, [onDailyLimit])
+
+  useEffect(() => {
+    if (capResetAt === null) return
+    const timer = window.setTimeout(() => setCapResetAt(null), Math.max(0, capResetAt - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [capResetAt])
+
+  const capNotice =
+    capResetAt === null ? null : (
+      <aside className="ai-cap-notice" role="status">
+        <b>Daily AI limit reached</b>
+        <span>
+          Custom categories return at{' '}
+          {new Date(capResetAt).toLocaleString(undefined, {
+            month: 'short',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            timeZoneName: 'short',
+          })}
+          . Built-in decks are still playable.
+        </span>
+      </aside>
+    )
+
   function back() {
     request.current?.abort()
     setPhase('home')
@@ -69,7 +113,7 @@ export default function App() {
     request.current = controller
     setPhase('loading')
     try {
-      const next = await getDeck(options, controller.signal, cached?.names)
+      const next = await getDeck(options, controller.signal, { pending: cached?.names, onDailyLimit })
       if (controller.signal.aborted) return
       const pool = { ...next, names: [...(cached?.names ?? []), ...next.names] }
       pools.set(deckId(options), pool)
@@ -103,15 +147,27 @@ export default function App() {
     setTilt(allowed)
     setPhase('round')
   }
-  function finish(rows: Result[], remaining: string[]) {
-    const used = new Set(rows.map((r) => keyOf(r.name)))
-    for (const pool of pools.values()) pool.names = pool.names.filter((n) => !used.has(keyOf(n)))
-    pools.set(deckId(settings), { ...deck, names: remaining })
-    setResults(rows)
-    setPhase('results')
-  }
+  const finish = useCallback(
+    (rows: Result[], remaining: string[]) => {
+      const used = new Set(rows.map((r) => keyOf(r.name)))
+      for (const pool of pools.values()) pool.names = pool.names.filter((n) => !used.has(keyOf(n)))
+      pools.set(deckId(settings), { ...deck, names: remaining })
+      setResults(rows)
+      setPhase('results')
+    },
+    [deck, settings],
+  )
   if (phase === 'round')
-    return <Round settings={settings} deck={deck.names} tilt={tilt} sound={sound} finish={finish} />
+    return (
+      <Round
+        settings={settings}
+        deck={deck.names}
+        tilt={tilt}
+        sound={sound}
+        onDailyLimit={onDailyLimit}
+        finish={finish}
+      />
+    )
   return (
     <div className="app">
       <Background />
@@ -140,11 +196,12 @@ export default function App() {
         </nav>
       </header>
       {phase === 'home' ? (
-        <Home initial={settings} start={prepare} />
+        <Home initial={settings} start={prepare} notice={capNotice} />
       ) : (
         <main className="between">
           {phase !== 'results' && <img src="/crew.svg" className="crew" alt="" />}
           <section className="panel center">
+            {capNotice}
             {phase === 'loading' && (
               <div role="status">
                 <div className="loading">
@@ -160,12 +217,14 @@ export default function App() {
             )}
             {phase === 'error' && (
               <div role="alert">
-                <h1>Let’s try again</h1>
+                <h1>{error === dailyLimitMessage ? 'Pick a built-in deck' : 'Let’s try again'}</h1>
                 <p>{error}</p>
-                <button className="primary" onClick={() => prepare(settings)}>
-                  <RotateCcw />
-                  Try again
-                </button>
+                {error !== dailyLimitMessage && (
+                  <button className="primary" onClick={() => prepare(settings)}>
+                    <RotateCcw />
+                    Try again
+                  </button>
+                )}
               </div>
             )}
             {phase === 'ready' && (

@@ -10,6 +10,7 @@ type Props = {
   deck: string[]
   tilt: boolean
   sound: boolean
+  onDailyLimit: () => void
   finish: (rows: Result[], remaining: string[]) => void
 }
 
@@ -42,7 +43,7 @@ function Name({ name }: { name: string }) {
   )
 }
 
-export function Round({ settings, deck, tilt, sound, finish }: Props) {
+export function Round({ settings, deck, tilt, sound, onDailyLimit, finish }: Props) {
   const single = settings.mode === 'single'
   const [count, setCount] = useState(3)
   const [name, setName] = useState('')
@@ -110,7 +111,7 @@ export function Round({ settings, deck, tilt, sound, finish }: Props) {
         deadline - performance.now() > 5500
       ) {
         filling = true
-        getDeck(settings, controller.signal, queue)
+        getDeck(settings, controller.signal, { pending: queue, onDailyLimit })
           .then((extra) => {
             queue.push(...extra.names)
           })
@@ -217,7 +218,7 @@ export function Round({ settings, deck, tilt, sound, finish }: Props) {
       document.removeEventListener('visibilitychange', visibility)
       window.removeEventListener('keydown', onKey)
     }
-  }, [settings, deck, tilt, sound, single, finish])
+  }, [settings, deck, tilt, sound, single, onDailyLimit, finish])
 
   if (paused)
     return (

@@ -1,5 +1,5 @@
 import { CategoryBrowser } from './CategoryBrowser'
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
   Dices,
   LayoutGrid,
@@ -64,7 +64,15 @@ export function HowTo({ close }: { close: () => void }) {
   )
 }
 
-export function Home({ initial, start }: { initial: Settings; start: (settings: Settings) => void }) {
+export function Home({
+  initial,
+  start,
+  notice,
+}: {
+  initial: Settings
+  start: (settings: Settings) => void
+  notice?: ReactNode
+}) {
   const [mode, setMode] = useState(initial.mode)
   const [topic, setTopic] = useState(initial.topic)
   const [level, setLevel] = useState(initial.level)
@@ -106,6 +114,7 @@ export function Home({ initial, start }: { initial: Settings; start: (settings: 
         <h1>
           <label htmlFor="topic">Pick a category</label>
         </h1>
+        {notice}
         <div className={'topic ' + (error ? 'error' : '')}>
           <Sparkles className="magic" size={25} fill="#ba9fff" />
           <input

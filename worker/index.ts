@@ -86,6 +86,17 @@ async function generate(
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
+    const dailyLimit = Number(env.DAILY_REQUESTS)
+    if (url.pathname === '/api/ai-status' && request.method === 'GET') {
+      try {
+        const usage = await env.USAGE.prepare(
+          "SELECT requests FROM usage WHERE day = date('now')",
+        ).first<{ requests: number }>()
+        return reply({ capped: dailyLimit > 0 && (usage?.requests ?? 0) >= dailyLimit })
+      } catch {
+        return reply({ error: 'unavailable' }, 503)
+      }
+    }
     if (url.pathname !== '/api/deck') return new Response('Not found', { status: 404 })
     if (request.method !== 'POST') return reply({ error: 'method' }, 405)
     if (request.headers.get('Origin') !== url.origin) return reply({ error: 'origin' }, 403)
@@ -112,7 +123,6 @@ export default {
       const names = uniqueNames(scandalCards, exclude)
       return names.length ? reply({ names }) : reply({ error: 'empty' }, 422)
     }
-    const dailyLimit = Number(env.DAILY_REQUESTS)
     if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1) {
       return reply({ error: 'daily_limit' }, 429)
     }
@@ -130,10 +140,11 @@ export default {
       `,
       )
         .bind(dailyLimit)
-        .first()
+        .first<{ requests: number }>()
       if (!slot) return reply({ error: 'daily_limit' }, 429)
+      const status = slot.requests === dailyLimit ? { capped: true } : {}
       const names = await generate(env, topic, level, exclude, mode)
-      return names.length ? reply({ names }) : reply({ error: 'empty' }, 422)
+      return names.length ? reply({ names, ...status }) : reply({ error: 'empty', ...status }, 422)
     } catch (error) {
       console.warn('Deck request failed', error instanceof Error ? error.name : 'unknown')
       return reply({ error: 'unavailable' }, 503)

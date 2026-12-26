@@ -107,7 +107,13 @@ export function remember(topic: string, name: string) {
   }
 }
 
-export async function getDeck(settings: Settings, signal: AbortSignal, pending: string[] = []) {
+export const dailyLimitMessage = 'Try Soccer, Actors, Pop stars, NBA, or Celebrity scandals.'
+
+export async function getDeck(
+  settings: Settings,
+  signal: AbortSignal,
+  { pending = [], onDailyLimit }: { pending?: string[]; onDailyLimit: () => void },
+) {
   const { topic, level, mode } = settings
   const seen = history.map((entry) => entry.name)
   const recent = history.filter((entry) => entry.topic === keyOf(topic)).map((entry) => entry.name)
@@ -126,7 +132,8 @@ export async function getDeck(settings: Settings, signal: AbortSignal, pending: 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ topic, level, mode, exclude }),
     })
-    const data = (await response.json()) as { names?: string[]; error?: string }
+    const data = (await response.json()) as { names?: string[]; error?: string; capped?: boolean }
+    if (data.capped || data.error === 'daily_limit') onDailyLimit()
     if (response.ok && Array.isArray(data.names)) {
       names = uniqueNames(data.names, [...seen, ...pending])
       message = 'No new cards left. Try a broader topic or another category.'
@@ -138,7 +145,7 @@ export async function getDeck(settings: Settings, signal: AbortSignal, pending: 
     } else if (data.error === 'slow_down') {
       message = 'Lots of rounds! Wait a minute before generating another one.'
     } else if (data.error === 'daily_limit') {
-      message = 'Today’s AI limit is reached. Try a quick pick or Celebrity scandals.'
+      message = dailyLimitMessage
     }
   } catch {
     if (signal.aborted) throw new Error('Cancelled')
