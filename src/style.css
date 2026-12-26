@@ -1171,3 +1171,21 @@ legend svg {
   font-weight: 1000;
   letter-spacing: -0.04em;
 }
+
+.funny-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+.funny-picks .utility {
+  min-height: 36px;
+  height: auto;
+  padding: 5px 9px;
+  border-width: 1.7px;
+  font-size: 13px;
+  background: #e7d9ff;
+}
+.funny-picks .utility[aria-pressed='true'] {
+  background: var(--purple);
+}

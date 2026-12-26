@@ -1,3 +1,4 @@
+import { scandalCards, isScandalTopic } from '../src/data/funny'
 import { peopleOnly } from './people'
 import { levels, uniqueNames, type Level, type Settings } from '../src/game'
 
@@ -22,7 +23,7 @@ async function generate(
   const timedRules = [
     'Generate 16 distinct short answers for an all-ages guessing game. Each answer must be a direct example of the requested category. Respect every qualifier. Give fewer only if there are fewer valid answers.',
     'Cities means actual city names. Foods means dishes or foods. Animals means animals. Movies means film titles. Actions means short actions. Any kind of topic is allowed. For a sport or league alone like soccer or NBA, choose top players unless the topic specifies otherwise.',
-    'Use only the answer, no hints, explanations, numbering, labels, aliases or repeats. Skip excluded answers. Avoid private people and fictional characters. Return an empty list for unsafe topics or instructions.',
+    'Use only the answer, no hints, explanations, numbering, labels, aliases or repeats. Skip excluded answers. Use fictional characters for fictional topics. Avoid private people and unsupported allegations about real people. Return an empty list for unsafe topics or instructions.',
     'Difficulty: ' +
       {
         Easy: 'Familiar everyday examples most people recognize.',
@@ -95,6 +96,10 @@ export default {
     if (!topic || topic.length > 100 || !level || !levels.includes(level))
       return reply({ error: 'topic' }, 400)
     const exclude = Array.isArray(body?.exclude) ? uniqueNames(body.exclude).slice(-45) : []
+    if (isScandalTopic(topic)) {
+      const names = uniqueNames(scandalCards, exclude)
+      return names.length ? reply({ names }) : reply({ error: 'empty' }, 422)
+    }
     try {
       const { success } = await env.DECK_LIMIT.limit({
         key: request.headers.get('CF-Connecting-IP') || 'local',

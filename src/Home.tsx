@@ -1,3 +1,4 @@
+import { funnySuggestions } from './data/funny'
 import { useRef, useState, type FormEvent } from 'react'
 import {
   Dices,
@@ -153,6 +154,19 @@ export function Home({ initial, start }: { initial: Settings; start: (settings: 
               onClick={() => choose(item)}
             >
               <CategoryIcon index={i} />
+              {item}
+            </button>
+          ))}
+        </div>
+        <div className="funny-picks" role="group" aria-label="Funny categories">
+          {funnySuggestions[mode].map((item) => (
+            <button
+              key={item}
+              type="button"
+              className="utility"
+              aria-pressed={topic.toLowerCase() === item.toLowerCase()}
+              onClick={() => choose(item)}
+            >
               {item}
             </button>
           ))}

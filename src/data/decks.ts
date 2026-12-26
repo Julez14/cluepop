@@ -1,3 +1,4 @@
+import { scandalCards, isScandalTopic } from './funny'
 import { keyOf, levels, shuffled, uniqueNames, type Settings } from '../game'
 
 export const suggestions = ['Soccer', 'Actors', 'Pop stars', 'NBA']
@@ -109,6 +110,12 @@ export async function getDeck(settings: Settings, signal: AbortSignal, pending: 
   const seen = history.map((entry) => entry.name)
   const recent = history.filter((entry) => entry.topic === keyOf(topic)).map((entry) => entry.name)
   const exclude = [...recent, ...pending].slice(-45)
+  if (isScandalTopic(topic)) {
+    const cards = uniqueNames(scandalCards, [...seen, ...pending])
+    if (!cards.length)
+      throw new Error('You’ve seen all the cards in this deck. Try another category.')
+    return { names: shuffled(cards), backup: false }
+  }
   let message = 'Couldn’t reach the card generator. Check your connection and try again.'
   let names: string[] = []
   try {
