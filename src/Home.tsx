@@ -1,7 +1,8 @@
-import { funnySuggestions } from './data/funny'
+import { CategoryBrowser } from './CategoryBrowser'
 import { useRef, useState, type FormEvent } from 'react'
 import {
   Dices,
+  LayoutGrid,
   Gauge,
   Play,
   Sparkles,
@@ -69,6 +70,7 @@ export function Home({ initial, start }: { initial: Settings; start: (settings: 
   const [level, setLevel] = useState(initial.level)
   const [seconds, setSeconds] = useState(initial.seconds)
   const [custom, setCustom] = useState(false)
+  const [browse, setBrowse] = useState(false)
   const [error, setError] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   function choose(value: string) {
@@ -158,19 +160,14 @@ export function Home({ initial, start }: { initial: Settings; start: (settings: 
             </button>
           ))}
         </div>
-        <div className="funny-picks" role="group" aria-label="Funny categories">
-          {funnySuggestions[mode].map((item) => (
-            <button
-              key={item}
-              type="button"
-              className="utility"
-              aria-pressed={topic.toLowerCase() === item.toLowerCase()}
-              onClick={() => choose(item)}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
+        <button
+          className="browse-button"
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setBrowse(true)}
+        >
+          <LayoutGrid size={17} /> Browse categories
+        </button>
         <div className="divider" />
         <fieldset>
           <legend>
@@ -221,6 +218,17 @@ export function Home({ initial, start }: { initial: Settings; start: (settings: 
           Start game
         </button>
       </form>
+      {browse && (
+        <CategoryBrowser
+          mode={mode}
+          selected={topic}
+          close={() => setBrowse(false)}
+          select={(category) => {
+            choose(category)
+            setBrowse(false)
+          }}
+        />
+      )}
       {custom && (
         <Modal title="Custom time" close={() => setCustom(false)}>
           <form

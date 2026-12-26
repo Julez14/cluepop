@@ -5,10 +5,12 @@ export function Modal({
   children,
   close,
   title,
+  className = '',
 }: {
   children: ReactNode
   close: () => void
   title: string
+  className?: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -16,7 +18,7 @@ export function Modal({
   }, [])
   return (
     <dialog
-      className="panel modal"
+      className={'panel modal ' + className}
       aria-label={title}
       ref={ref}
       onCancel={close}

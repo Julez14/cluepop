@@ -18,22 +18,24 @@ const surprises = [
   'World leaders',
   'Film directors',
 ]
+export function categoryOptions(mode: Settings['mode']) {
+  return mode === 'timed'
+    ? [
+        ...surprises,
+        'Cities',
+        'Street food',
+        'Animals',
+        'Landmarks',
+        'Jobs',
+        'Board games',
+        'Things in a kitchen',
+        'Countries',
+      ]
+    : surprises
+}
+
 export function surprise(topic: string, mode: Settings['mode']) {
-  const options =
-    mode === 'timed'
-      ? [
-          ...surprises,
-          'Cities',
-          'Street food',
-          'Animals',
-          'Landmarks',
-          'Jobs',
-          'Board games',
-          'Things in a kitchen',
-          'Countries',
-        ]
-      : surprises
-  return shuffled(options.filter((name) => keyOf(name) !== keyOf(topic)))[0]
+  return shuffled(categoryOptions(mode).filter((name) => keyOf(name) !== keyOf(topic)))[0]
 }
 
 // Handpicked reserve decks for network errors or a temporary generation limit.
@@ -112,8 +114,7 @@ export async function getDeck(settings: Settings, signal: AbortSignal, pending: 
   const exclude = [...recent, ...pending].slice(-45)
   if (isScandalTopic(topic)) {
     const cards = uniqueNames(scandalCards, [...seen, ...pending])
-    if (!cards.length)
-      throw new Error('You’ve seen all the cards in this deck. Try another category.')
+    if (!cards.length) throw new Error('You’ve seen all the cards in this deck. Try another category.')
     return { names: shuffled(cards), backup: false }
   }
   let message = 'Couldn’t reach the card generator. Check your connection and try again.'
