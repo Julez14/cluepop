@@ -22,7 +22,7 @@ export const funnySuggestions = {
   ],
 }
 
-// Eligibility is a documented public case. Cards show stage names only.
+// Use documented controversies and court cases. Cards show names only.
 export const scandalCards = [
   // https://abcnews.com/US/live-updates/sean-diddy-combs-sentencing-live-updates?id=126081824
   'Diddy',
@@ -36,6 +36,32 @@ export const scandalCards = [
   'The Situation',
   // https://apnews.com/article/02c93aa165fcd9dcb24ea91b5abef31e
   '50 Cent',
+  // https://www.dexerto.com/entertainment/youtuber-edp445-caught-allegedly-trying-to-meet-with-13-year-old-girl-1556528/
+  'EDP445',
+  // https://www.sec.gov/enforcement-litigation/litigation-releases/lr-19794
+  'Martha Stewart',
+  // https://www.upi.com/Odd_News/2002/11/06/Winona-Ryder-convicted-in-shoplifting-case/54871036623278/
+  'Winona Ryder',
+  // https://apnews.com/article/81b3c9a45db1dfa92a7ad7aa5973cb23
+  'O.J. Simpson',
+  // https://www.justice.gov/archive/tax/usaopress/2008/txdv08343.htm
+  'Wesley Snipes',
+  // https://www.justice.gov/usao-sdny/pr/recording-artist-and-performer-dmx-sentenced-manhattan-federal-court-1-year-prison-tax
+  'DMX',
+  // https://www.justice.gov/usao-nj/pr/singer-and-actress-lauryn-hill-sentenced-prison-failing-file-tax-returns-more-23-million
+  'Lauryn Hill',
+  // https://www.justice.gov/usao-nj/pr/rapper-fat-joe-sentenced-four-months-prison-failing-file-income-tax-returns-over-33
+  'Fat Joe',
+  // https://www.justice.gov/archive/usao/nj/Press/files/Atkins%2C%20Jeffrey%20JaRule%20News%20Release.html
+  'Ja Rule',
+  // https://www.justice.gov/usao-sdfl/pr/broward-county-resident-pleads-guilty-knowingly-making-false-statements-order
+  'Kodak Black',
+  // https://apnews.com/article/e78280da9df75fe3045896cd6a0df72b
+  'Michael Vick',
+  // https://www.justice.gov/usao-nj/pr/real-housewives-new-jersey-stars-sentenced-prison-conspiracy-bankruptcy-fraud-and-tax
+  'Teresa Giudice',
+  // https://www.justice.gov/usao-sdny/pr/reality-show-cast-member-jennifer-shah-sentenced-78-months-prison-running-nationwide
+  'Jen Shah',
 ]
 
 export function isScandalTopic(topic: string) {
